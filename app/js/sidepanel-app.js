@@ -489,7 +489,7 @@
     showToast(true, localOk || tabId ? toastMsg : `Captured ${rowRes.captureId} (click Re-Copy in panel to copy).`);
 
     // Update Fast View 3 (<fia-lfa-capture>)
-    elCapturePlot.setResult(pktCopy, crop);
+    elCapturePlot.setResult(pktCopy, crop, null, vecCopy);
     const entry = {
       id: rowRes.captureId,
       timestamp: rowRes.timestamp,
@@ -545,7 +545,7 @@
         </div>
       `;
       row.querySelector('[data-act="inspect"]').addEventListener('click', () => {
-        elCapturePlot.setResult(item.packet, item.crop);
+        elCapturePlot.setResult(item.packet, item.crop, null, item.vectors);
         elCaptureBox.open = true;
         renderHistory(item.id);
       });
