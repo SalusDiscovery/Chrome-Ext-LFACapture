@@ -1,10 +1,12 @@
 /**
- * background.js — Manifest V3 Service Worker for Chrome-Ext-LFACapture.
+ * background.js — Manifest V3 Service Worker for Chrome-Ext-LFAPhoneCapture.
  *
- * 1. Opens the Side Panel on toolbar icon click.
- * 2. Relays capture triggers from content-hotkey.js (Shift+Space / Shift+Enter in Sheets & Excel Web)
- *    and fallback chrome.commands (Alt+Shift+A) to the active Side Panel.
- * 3. Relays capture status toast feedback back to the active spreadsheet tab.
+ * 1. Opens Side Panel on toolbar click.
+ * 2. Relays PC-side capture hotkeys (Shift+Space / Shift+Enter / Alt+Shift+P) to Side Panel,
+ *    which forwards remote capture triggers over P2P to the paired phone.
+ * 3. Relays phone-initiated captures from the Side Panel into the active Google Sheets /
+ *    Excel Web tab's clipboard + floating corner toast (so phone taps copy reliably to PC clipboard
+ *    even while the spreadsheet tab has focus!).
  */
 'use strict';
 
@@ -13,9 +15,7 @@ if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
 }
 
 function forwardToSidePanel(payload) {
-  chrome.runtime.sendMessage(payload).catch(() => {
-    // Side Panel may not be open yet — ignore gracefully
-  });
+  chrome.runtime.sendMessage(payload).catch(() => {});
 }
 
 chrome.commands.onCommand.addListener((command) => {
@@ -46,20 +46,21 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 
   if (msg.type === 'FIA_TOAST_TO_TAB' || msg.type === 'FIA_CLIPBOARD_AND_TOAST_TO_TAB') {
-    const notifyTab = (tabId) => {
+    const sendTo = (tabId) => {
       if (!tabId) return;
       chrome.tabs.sendMessage(tabId, {
         type: msg.type === 'FIA_CLIPBOARD_AND_TOAST_TO_TAB' ? 'FIA_WRITE_CLIPBOARD_AND_TOAST' : 'FIA_SHOW_TOAST',
         ok: Boolean(msg.ok),
         text: msg.text || '',
-        tsv: msg.tsv || ''
+        tsv: msg.tsv || '',
+        html: msg.html || ''
       }).catch(() => {});
     };
     if (msg.tabId) {
-      notifyTab(msg.tabId);
+      sendTo(msg.tabId);
     } else {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (tabs && tabs[0]) notifyTab(tabs[0].id);
+        if (tabs && tabs[0]) sendTo(tabs[0].id);
       });
     }
     sendResponse({ ok: true });

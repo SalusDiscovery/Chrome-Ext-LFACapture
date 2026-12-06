@@ -242,8 +242,18 @@
   }
 
   // --- Clipboard helper (with local + focused-tab fallback) ---
-  async function writeClipboardLocal(text) {
+  async function writeClipboardLocal(text, html) {
+    const richHtml = html || (text && text.includes('\t') ? FMT.tsvToHtmlTable(text) : '');
     try {
+      if (richHtml && navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([richHtml], { type: 'text/html' }),
+            'text/plain': new Blob([text], { type: 'text/plain' })
+          })
+        ]);
+        return true;
+      }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
         return true;
@@ -256,7 +266,14 @@
       document.body.appendChild(ta);
       ta.focus();
       ta.select();
+      const onCopy = (ev) => {
+        ev.preventDefault();
+        ev.clipboardData.setData('text/plain', text);
+        if (richHtml) ev.clipboardData.setData('text/html', richHtml);
+      };
+      document.addEventListener('copy', onCopy, { once: true });
       const ok = document.execCommand('copy');
+      document.removeEventListener('copy', onCopy);
       ta.remove();
       return ok;
     } catch (_) {
@@ -466,8 +483,8 @@
     const rowRes = FMT.formatRowTsv(pktCopy, vecCopy, spanOpts);
     const headersTsv = FMT.formatHeaderTsv(pktCopy, spanOpts);
 
-    // Copy to clipboard: write both locally AND inside focused spreadsheet tab when triggered via hotkey
-    const localOk = await writeClipboardLocal(rowRes.tsv);
+    // Copy to clipboard as dual-MIME (text/html <table> + text/plain TSV)
+    const localOk = await writeClipboardLocal(rowRes.tsv, rowRes.html);
     const t = pktCopy.data.lines && pktCopy.data.lines[0];
     const cVal = pktCopy.data.control.signal;
     const tVal = t ? t.signal : null;
@@ -481,6 +498,7 @@
         tabId,
         ok: true,
         tsv: rowRes.tsv,
+        html: rowRes.html,
         text: toastMsg
       }).catch(() => {});
     }
