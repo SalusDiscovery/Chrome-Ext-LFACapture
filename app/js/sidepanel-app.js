@@ -99,7 +99,7 @@
       rolling_frames: 9,
       rolling_outlier_confidence: 0.99,
       test_offset_mm: -5.5,
-      test_search_sigma_mm: 3.15,
+      test_search_sigma_mm: 1.0,
       min_peak_mad_mult: 3.5,
       compute_auc: true
     }
