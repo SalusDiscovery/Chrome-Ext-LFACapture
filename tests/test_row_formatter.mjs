@@ -94,9 +94,15 @@ function makeSyntheticFixture({ flipped = false, len = 300, idxC = 220, ppm = 15
   assert.equal(headers.length, row.cols.length, 'Header and row column counts must match exactly');
   assert.deepEqual(
     headers.slice(0, 6),
-    ['C_Peak', 'T_A_Peak', 'T_A_TC_Peak_Ratio', 'C_AUC_px', 'T_A_AUC_px', 'T_A_TC_AUC_Ratio'],
-    'Critical analytical KPIs must come first'
+    ['T_Peak', 'C_Peak', 'TC_Peak', 'T_AUC', 'C_AUC', 'TC_AUC'],
+    'Critical analytical KPIs must come first in exact order'
   );
+  assert.equal(row.cols[0], '185.40', 'Col 0 must be T_Peak');
+  assert.equal(row.cols[1], '173.00', 'Col 1 must be C_Peak');
+  assert.equal(row.cols[2], '1.072', 'Col 2 must be TC_Peak (T/C peak ratio)');
+  assert.equal(row.cols[3], '4120.5', 'Col 3 must be T_AUC');
+  assert.equal(row.cols[4], '3580.0', 'Col 4 must be C_AUC');
+  assert.equal(row.cols[5], '1.151', 'Col 5 must be TC_AUC (T/C AUC ratio)');
   assert.equal(headers.indexOf('px_-160') + 160, headers.indexOf('px_0'), 'px_0 must be at offset +160 from px_-160');
 
   const idxPx0 = headers.indexOf('px_0');
