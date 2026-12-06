@@ -92,6 +92,11 @@ function makeSyntheticFixture({ flipped = false, len = 300, idxC = 220, ppm = 15
   const row = fmt.formatRowTsv(packet, vectors, opts);
 
   assert.equal(headers.length, row.cols.length, 'Header and row column counts must match exactly');
+  assert.deepEqual(
+    headers.slice(0, 6),
+    ['C_Peak', 'T_A_Peak', 'T_A_TC_Peak_Ratio', 'C_AUC_px', 'T_A_AUC_px', 'T_A_TC_AUC_Ratio'],
+    'Critical analytical KPIs must come first'
+  );
   assert.equal(headers.indexOf('px_-160') + 160, headers.indexOf('px_0'), 'px_0 must be at offset +160 from px_-160');
 
   const idxPx0 = headers.indexOf('px_0');
