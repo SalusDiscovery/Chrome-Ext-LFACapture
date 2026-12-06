@@ -58,18 +58,18 @@ const mod = await createFiaLfaModule();
 const handle = mod._fia_lfa_create();
 assert.ok(handle !== 0, 'WASM LfaComputer handle must instantiate cleanly');
 
-// Render a crisp synthetic horizontal strip with Control at center x=320 (0.50 dot) and Test ~94 px left
+// Render a crisp synthetic horizontal strip with Control at x=416 (0.65 dot) and Test ~86 px (~5.5 mm) left
 const W = 640, H = 480;
 const rgba = new Uint8Array(W * H * 4);
 for (let y = 0; y < H; y++) {
   for (let x = 0; x < W; x++) {
     const i = (y * W + x) * 4;
     let r = 38, g = 42, b = 48; // dark lab bench
-    const inStrip = x >= 70 && x <= 440 && y >= 205 && y <= 275;
+    const inStrip = x >= 166 && x <= 536 && y >= 205 && y <= 275;
     if (inStrip) {
       r = 242; g = 242; b = 240;
-      const dC = Math.abs(x - 320); // dead-center 50% (Control dot!)
-      const dT = Math.abs(x - 226); // ~94 px left of Control (~6 mm)
+      const dC = Math.abs(x - 416); // 65% along axis (Control dot!)
+      const dT = Math.abs(x - 330); // ~86 px left of Control (~5.5 mm)
       const cInk = Math.exp(-0.5 * (dC / 5.0) ** 2);
       const tInk = 0.85 * Math.exp(-0.5 * (dT / 5.5) ** 2);
       const ink = Math.max(cInk, tInk);
