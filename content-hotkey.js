@@ -140,6 +140,9 @@
         return true;
       }
     } catch (_) {}
+    if (location.hostname === 'docs.google.com') {
+      return false;
+    }
     try {
       const ta = document.createElement('textarea');
       ta.value = text;
