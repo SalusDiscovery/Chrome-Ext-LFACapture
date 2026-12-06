@@ -164,9 +164,14 @@
     const availTestPx = (testStep === -1) ? idxC : (len - 1 - idxC);
     const availOtherPx = (testStep === -1) ? (len - 1 - idxC) : idxC;
 
-    const ppm = (packet && packet.data && packet.data.pose && Number.isFinite(packet.data.pose.px_per_mm) && packet.data.pose.px_per_mm > 0)
-      ? packet.data.pose.px_per_mm
-      : (len > 1 && Math.abs(xMm[len - 1] - xMm[0]) > 1e-6 ? (len - 1) / Math.abs(xMm[len - 1] - xMm[0]) : 10.0);
+    const vecPpm = (len > 1 && Math.abs(xMm[len - 1] - xMm[0]) > 1e-6)
+      ? (len - 1) / Math.abs(xMm[len - 1] - xMm[0])
+      : NaN;
+    const ppm = (Number.isFinite(vecPpm) && vecPpm > 0.5)
+      ? vecPpm
+      : ((packet && packet.data && packet.data.pose && Number.isFinite(packet.data.pose.px_per_mm) && packet.data.pose.px_per_mm > 0)
+          ? packet.data.pose.px_per_mm
+          : 24.0);
 
     return {
       len,
