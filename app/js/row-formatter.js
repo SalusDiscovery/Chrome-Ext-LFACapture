@@ -15,6 +15,61 @@
     ratioDecimals: 3
   };
 
+  const SPARK_BLOCKS = ['\u2581', '\u2582', '\u2583', '\u2584', '\u2585', '\u2586', '\u2587', '\u2588'];
+
+  function downsamplePeakPreserving(values, bins) {
+    if (!Array.isArray(values) || values.length === 0) return [];
+    let lo = 0;
+    let hi = values.length - 1;
+    while (lo <= hi && (values[lo] === null || !Number.isFinite(values[lo]))) lo++;
+    while (hi >= lo && (values[hi] === null || !Number.isFinite(values[hi]))) hi--;
+    const span = hi - lo + 1;
+    if (span <= 0) return [];
+    const n = Math.min(bins, span);
+    const out = new Array(n);
+    for (let b = 0; b < n; b++) {
+      const i0 = lo + Math.floor((b * span) / n);
+      const i1 = Math.max(i0, lo + Math.floor(((b + 1) * span) / n) - 1);
+      let mx = 0;
+      for (let i = i0; i <= i1; i++) {
+        const v = values[i];
+        if (v !== null && Number.isFinite(v) && v > mx) mx = v;
+      }
+      out[b] = mx;
+    }
+    return out;
+  }
+
+  function buildUnicodeSparkline(values, bins) {
+    const pts = downsamplePeakPreserving(values, bins || 28);
+    if (pts.length === 0) return '';
+    let hi = 25;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i] > hi) hi = pts[i];
+    }
+    let out = '';
+    for (let i = 0; i < pts.length; i++) {
+      const norm = Math.max(0, Math.min(1, pts[i] / hi));
+      const idx = Math.min(SPARK_BLOCKS.length - 1, Math.floor(norm * (SPARK_BLOCKS.length - 1) + 0.5));
+      out += SPARK_BLOCKS[idx];
+    }
+    return out;
+  }
+
+  function buildSheetsSparklineFormula(values, bins) {
+    const pts = downsamplePeakPreserving(values, bins || 44);
+    if (pts.length < 2) return '';
+    const list = pts.map((v) => Math.max(0, v).toFixed(1)).join(',');
+    return `=SPARKLINE({${list}},{"charttype","line";"linewidth",2;"color","#0284c7";"ymin",0})`;
+  }
+
+  function buildSheetsRowSparklineFormula(colOffsetStart, colOffsetEnd) {
+    if (!Number.isInteger(colOffsetStart) || !Number.isInteger(colOffsetEnd) || colOffsetEnd <= colOffsetStart) {
+      return '';
+    }
+    return `=SPARKLINE(INDIRECT("RC[${colOffsetStart}]:RC[${colOffsetEnd}]",FALSE),{"charttype","line";"linewidth",2;"color","#0284c7";"ymin",0})`;
+  }
+
   function cleanCell(v) {
     if (v === null || v === undefined) return '';
     if (typeof v === 'number') {
@@ -463,6 +518,7 @@
       cols,
       tsv: cols.join('\t'),
       html: rowsToHtmlTable([cols]),
+      sparkline: buildUnicodeSparkline(slice.values, 28),
       captureId,
       timestamp,
       slice
@@ -477,9 +533,15 @@
       .replace(/"/g, '&quot;');
   }
 
-  function rowsToHtmlTable(rows2D) {
+  function rowsToHtmlTable(rows2D, htmlOpts) {
+    const sparkIdx = (htmlOpts && Number.isInteger(htmlOpts.sparkColIdx)) ? htmlOpts.sparkColIdx : -1;
     const trs = rows2D.map((cols) =>
-      `<tr>${cols.map((c) => `<td>${escHtml(c)}</td>`).join('')}</tr>`
+      `<tr>${cols.map((c, idx) => {
+        if (idx === sparkIdx && c) {
+          return `<td style="font-family:monospace;color:#0284c7;letter-spacing:-1px;white-space:nowrap;">${escHtml(c)}</td>`;
+        }
+        return `<td>${escHtml(c)}</td>`;
+      }).join('')}</tr>`
     ).join('');
     return `<meta charset="utf-8"><table><tbody>${trs}</tbody></table>`;
   }
@@ -506,6 +568,9 @@
     DEFAULT_OPTIONS,
     makeCaptureId,
     formatTimestamp,
+    buildUnicodeSparkline,
+    buildSheetsSparklineFormula,
+    buildSheetsRowSparklineFormula,
     resolveControlGeometry,
     extractRawPixelSlice,
     evaluateSpanSuggestion,
