@@ -813,6 +813,18 @@
 
   // Boot sequence
   (async function boot() {
+    const verEl = $('extVersionBadge');
+    if (verEl) {
+      let tag = (window.CHROME_EXT_VERSION && window.CHROME_EXT_VERSION.tag) || 'v1.0.0';
+      try {
+        if (isExt && chrome.runtime && chrome.runtime.getManifest) {
+          const mf = chrome.runtime.getManifest();
+          tag = mf.version_name || (mf.version ? `v${mf.version}` : tag);
+        }
+      } catch (_) {}
+      verEl.textContent = tag;
+      verEl.title = `Extension version ${tag}`;
+    }
     await loadSettings();
     syncInputsFromState();
     saveSettings(); // Ensure content-hotkey.js sees initial hotkey in chrome.storage.local

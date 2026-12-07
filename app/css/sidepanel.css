@@ -57,6 +57,17 @@ html, body {
   white-space: nowrap;
 }
 
+.ver-tag {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--muted);
+  background: rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 5px;
+  padding: 1px 5px;
+}
+
 .brand-dot {
   width: 9px;
   height: 9px;
