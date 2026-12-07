@@ -118,9 +118,12 @@ assert.ok(packet.data.lines[0].signal > 60, `Test peak expected >60, got ${packe
 const spanOpts = { pxTestSide: 150, pxOtherSide: 45, vectorSource: 'smooth', seqNum: 1 };
 const headers = fmt.buildHeaderColumns(packet, spanOpts);
 const row = fmt.formatRowTsv(packet, vectors, spanOpts);
-assert.equal(headers.length, row.cols.length, 'Real WASM header and row columns must match 1:1');
+const markerIdx = headers.indexOf('Vector_Marker');
+assert.equal(markerIdx, headers.length - 1, 'Constant header row must end at Vector_Marker');
+assert.equal(row.cols[markerIdx], '*', 'Data row must place "*" at Vector_Marker');
+assert.equal(row.cols.length, headers.length + spanOpts.pxTestSide + 1 + spanOpts.pxOtherSide);
 
-const idxPx0 = headers.indexOf('px_0');
+const idxPx0 = markerIdx + 1 + spanOpts.pxTestSide;
 assert.ok(parseFloat(row.cols[idxPx0]) > 80, `px_0 (${row.cols[idxPx0]}) must sit right on the Control peak!`);
 
 const advice = fmt.evaluateSpanSuggestion(packet, vectors, { pxTestSide: 50, pxOtherSide: 45 });
