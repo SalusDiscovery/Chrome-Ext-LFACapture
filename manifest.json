@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "FIA LFA Capture — Spreadsheet Side Panel",
   "short_name": "LFA Capture",
-  "version": "1.0.4",
-  "version_name": "v1.0.4",
+  "version": "1.0.5",
+  "version_name": "v1.0.5",
   "description": "Real-time Lateral Flow Assay (LFA) USB/webcam reader in Chrome's Side Panel for single-row capture into Google Sheets & Excel for the Web.",
   "permissions": [
     "sidePanel",
