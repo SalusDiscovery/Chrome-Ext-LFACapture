@@ -119,12 +119,15 @@ const spanOpts = { pxTestSide: 150, pxOtherSide: 45, vectorSource: 'smooth', seq
 const headers = fmt.buildHeaderColumns(packet, spanOpts);
 const row = fmt.formatRowTsv(packet, vectors, spanOpts);
 const markerIdx = headers.indexOf('Vector_Marker');
-assert.equal(markerIdx, headers.length - 1, 'Constant header row must end at Vector_Marker');
+const vecIdx = headers.indexOf('Profile_Vector');
+assert.equal(markerIdx, headers.length - 2, 'Constant header row must end with Vector_Marker, Profile_Vector');
+assert.equal(vecIdx, headers.length - 1, 'Profile_Vector must follow Vector_Marker');
 assert.equal(row.cols[markerIdx], '*', 'Data row must place "*" at Vector_Marker');
-assert.equal(row.cols.length, headers.length + spanOpts.pxTestSide + 1 + spanOpts.pxOtherSide);
+assert.equal(row.cols.length, headers.length, 'Header and data row must have identical fixed column count');
 
-const idxPx0 = markerIdx + 1 + spanOpts.pxTestSide;
-assert.ok(parseFloat(row.cols[idxPx0]) > 80, `px_0 (${row.cols[idxPx0]}) must sit right on the Control peak!`);
+const unpacked = fmt.parsePackedVectorCell(row.cols[vecIdx]);
+const actualTestPx = parseInt(row.cols[headers.indexOf('Px_Test_Side')], 10);
+assert.ok(unpacked && unpacked[actualTestPx] > 80, `px_0 (${unpacked && unpacked[actualTestPx]}) must sit right on the Control peak!`);
 
 const advice = fmt.evaluateSpanSuggestion(packet, vectors, { pxTestSide: 50, pxOtherSide: 45 });
 assert.equal(advice.shouldAlert, true, 'Span advisor must catch 50 px clipping real Test peak at ~94 px!');

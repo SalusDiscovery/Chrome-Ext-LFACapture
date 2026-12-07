@@ -92,9 +92,11 @@ function makeSyntheticFixture({ flipped = false, len = 300, idxC = 220, ppm = 15
   const row = fmt.formatRowTsv(packet, vectors, opts);
 
   const markerIdx = headers.indexOf('Vector_Marker');
-  assert.equal(markerIdx, headers.length - 1, 'Constant header row must end at Vector_Marker');
+  const vecIdx = headers.indexOf('Profile_Vector');
+  assert.equal(markerIdx, headers.length - 2, 'Constant header row must end with Vector_Marker, Profile_Vector');
+  assert.equal(vecIdx, headers.length - 1, 'Profile_Vector must follow Vector_Marker');
   assert.equal(row.cols[markerIdx], '*', 'Data row must place "*" at Vector_Marker');
-  assert.equal(row.cols.length, headers.length + opts.pxTestSide + 1 + opts.pxOtherSide);
+  assert.equal(row.cols.length, headers.length, 'Header and data row must have identical fixed column count');
   assert.deepEqual(
     headers.slice(0, 6),
     ['T_Peak', 'C_Peak', 'TC_Peak', 'T_AUC', 'C_AUC', 'TC_AUC'],
@@ -107,11 +109,13 @@ function makeSyntheticFixture({ flipped = false, len = 300, idxC = 220, ppm = 15
   assert.equal(row.cols[4], '3580.0', 'Col 4 must be C_AUC');
   assert.equal(row.cols[5], '1.151', 'Col 5 must be TC_AUC (T/C AUC ratio)');
 
-  const vecStart = markerIdx + 1;
-  const idxPx0 = vecStart + opts.pxTestSide;
-  assert.equal(row.cols[idxPx0], vectors.smooth[220].toFixed(2), 'px_0 must equal exact uninterpolated smooth[idxC]');
-  assert.equal(row.cols[idxPx0 - 100], vectors.smooth[120].toFixed(2), 'px_-100 must equal exact smooth[idxC - 100]');
-  assert.equal(row.cols[idxPx0 + 40], vectors.smooth[260].toFixed(2), 'px_+40 must equal exact smooth[idxC + 40]');
+  const unpacked = fmt.parsePackedVectorCell(row.cols[vecIdx]);
+  const actualTestPx = parseInt(row.cols[headers.indexOf('Px_Test_Side')], 10);
+  assert.equal(actualTestPx, opts.pxTestSide);
+  assert.equal(unpacked.length, opts.pxTestSide + 1 + opts.pxOtherSide);
+  assert.equal(unpacked[actualTestPx].toFixed(2), vectors.smooth[220].toFixed(2), 'px_0 must equal exact uninterpolated smooth[idxC]');
+  assert.equal(unpacked[actualTestPx - 100].toFixed(2), vectors.smooth[120].toFixed(2), 'px_-100 must equal exact smooth[idxC - 100]');
+  assert.equal(unpacked[actualTestPx + 40].toFixed(2), vectors.smooth[260].toFixed(2), 'px_+40 must equal exact smooth[idxC + 40]');
 
   // Peak & shoulder pixel coordinates align 1:1 with vector indices
   assert.equal(row.cols[headers.indexOf('T_A_Peak_px')], (-7.2 * 15.0).toFixed(1));
@@ -127,19 +131,21 @@ function makeSyntheticFixture({ flipped = false, len = 300, idxC = 220, ppm = 15
   const row = fmt.formatRowTsv(packet, vectors, opts);
 
   const markerIdx = headers.indexOf('Vector_Marker');
-  const idxPx0 = markerIdx + 1 + opts.pxTestSide;
+  const vecIdx = headers.indexOf('Profile_Vector');
+  const unpacked = fmt.parsePackedVectorCell(row.cols[vecIdx]);
+  const actualTestPx = parseInt(row.cols[headers.indexOf('Px_Test_Side')], 10);
   assert.equal(row.cols[markerIdx], '*');
-  assert.equal(row.cols.length, headers.length + opts.pxTestSide + 1 + opts.pxOtherSide);
-  assert.equal(row.cols[idxPx0], vectors.smooth[80].toFixed(2), 'Flipped px_0 == smooth[80]');
-  assert.equal(row.cols[idxPx0 - 100], vectors.smooth[180].toFixed(2), 'Flipped px_-100 walks RIGHT into Test side');
-  assert.equal(row.cols[idxPx0 + 40], vectors.smooth[40].toFixed(2), 'Flipped px_+40 walks LEFT into Other side');
+  assert.equal(row.cols.length, headers.length);
+  assert.equal(unpacked[actualTestPx].toFixed(2), vectors.smooth[80].toFixed(2), 'Flipped px_0 == smooth[80]');
+  assert.equal(unpacked[actualTestPx - 100].toFixed(2), vectors.smooth[180].toFixed(2), 'Flipped px_-100 walks RIGHT into Test side');
+  assert.equal(unpacked[actualTestPx + 40].toFixed(2), vectors.smooth[40].toFixed(2), 'Flipped px_+40 walks LEFT into Other side');
   // Peak & shoulder markers also canonically negative on Test side, with left <= right!
   assert.equal(row.cols[headers.indexOf('T_A_Peak_px')], (-7.2 * 15.0).toFixed(1));
   assert.equal(row.cols[headers.indexOf('T_A_Left_px')], (-8.5 * 15.0).toFixed(1));
   assert.equal(row.cols[headers.indexOf('T_A_Right_px')], (-6.0 * 15.0).toFixed(1));
 }
 
-// 3. Multi-line preset (T_A + T_B) parity + out-of-bounds empty cells (not fake zeros!)
+// 3. Multi-line preset (T_A + T_B) parity + zero blank padding when max span exceeds available strip!
 {
   const { packet, vectors } = makeSyntheticFixture({ flipped: false, len: 260, idxC: 210, ppm: 15.0, multiLine: true });
   const opts = { pxTestSide: 220, pxOtherSide: 70, vectorSource: 'sig_rel' };
@@ -147,17 +153,22 @@ function makeSyntheticFixture({ flipped = false, len = 300, idxC = 220, ppm = 15
   const row = fmt.formatRowTsv(packet, vectors, opts);
 
   const markerIdx = headers.indexOf('Vector_Marker');
-  const vecStart = markerIdx + 1;
-  const idxPx0 = vecStart + opts.pxTestSide;
+  const vecIdx = headers.indexOf('Profile_Vector');
+  const unpacked = fmt.parsePackedVectorCell(row.cols[vecIdx]);
+  const actualTestPx = parseInt(row.cols[headers.indexOf('Px_Test_Side')], 10);
+  const actualOtherPx = parseInt(row.cols[headers.indexOf('Px_Other_Side')], 10);
   assert.equal(row.cols[markerIdx], '*');
-  assert.equal(row.cols.length, headers.length + opts.pxTestSide + 1 + opts.pxOtherSide);
+  assert.equal(row.cols.length, headers.length);
   assert.ok(headers.includes('T_B_Peak_px'), 'Multi-line header should include T_B');
-  assert.equal(row.cols[vecStart], '', 'Out-of-bounds test pixel must be empty cell');
-  assert.equal(row.cols[idxPx0 + 70], '', 'Out-of-bounds other pixel must be empty cell');
-  assert.equal(row.cols[idxPx0], vectors.sig_rel[210].toFixed(2));
+  // Available strip is 210 px test side + 1 control + 49 px other side = 260 px (ZERO blank padding!)
+  assert.equal(actualTestPx, 210, 'Px_Test_Side must record exact emitted test-side pixels (no padding)');
+  assert.equal(actualOtherPx, 49, 'Px_Other_Side must record exact emitted other-side pixels (no padding)');
+  assert.equal(unpacked.length, 260, 'Packed vector must contain exact 260 valid samples with zero padding');
+  assert.equal(unpacked[0].toFixed(2), vectors.sig_rel[0].toFixed(2), 'First value must be first real pixel');
+  assert.equal(unpacked[actualTestPx].toFixed(2), vectors.sig_rel[210].toFixed(2), 'Control index must equal smooth/sig_rel[idxC]');
 }
 
-// 4. Smart Span Advisor: catches clipping AND excessive padding, passes when well-sized
+// 4. Smart Span Advisor: catches clipping, allows generous max span without false empty-cell alerts
 {
   const { packet, vectors } = makeSyntheticFixture({ flipped: false, len: 300, idxC: 220, ppm: 15.0 });
   // Too tight on test side (TA_Left_px = -127.5, req ~143 px)
@@ -165,10 +176,9 @@ function makeSyntheticFixture({ flipped = false, len = 300, idxC = 220, ppm = 15
   assert.equal(clipped.shouldAlert, true, 'Should alert when Test shoulder is clipped');
   assert.ok(clipped.suggestedTestSide >= 140, `Suggested test side (${clipped.suggestedTestSide}) should clear Test shoulder`);
 
-  // Way too wide (empty cells > 35%)
-  const overWide = fmt.evaluateSpanSuggestion(packet, vectors, { pxTestSide: 400, pxOtherSide: 180 });
-  assert.equal(overWide.shouldAlert, true, 'Should alert when >35% of span is empty padding');
-  assert.ok(overWide.suggestedTestSide <= 220);
+  // Generous max span -> no longer alerts because unused padding is trimmed automatically!
+  const generous = fmt.evaluateSpanSuggestion(packet, vectors, { pxTestSide: 400, pxOtherSide: 180 });
+  assert.equal(generous.shouldAlert, false, 'Generous max span should not alert when zero-padding trim is active');
 
   // Properly sized -> clean pass!
   const good = fmt.evaluateSpanSuggestion(packet, vectors, { pxTestSide: 170, pxOtherSide: 50 });
