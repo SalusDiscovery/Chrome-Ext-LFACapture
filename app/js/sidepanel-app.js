@@ -406,9 +406,13 @@
   }
 
   function stopCamera() {
-    if (stream) stream.stopVideo();
+    if (stream) {
+      stream.stopVideo();
+      stream.reset().catch(() => {});
+    }
     if (camera) camera.stop();
     camRunning = false;
+    if (elOverlayLayer) elOverlayLayer.innerHTML = '';
     elBtnStartCam.textContent = 'Start';
     elBtnStartCam.classList.add('btn-primary');
     if (!photoMode) elStagePlaceholder.style.display = 'flex';
