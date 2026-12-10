@@ -422,9 +422,9 @@
       cols.push(singleLine ? 'TC_AUC' : `${id}_TC_AUC`);
     }
 
-    // 2. Identity & Quality Metadata (9 cols)
+    // 2. Identity & Quality Metadata (10 cols)
     cols.push(
-      'CaptureID', 'Timestamp', 'Status', 'Rolling_N', 'Culled',
+      'DeviceID', 'CaptureID', 'Timestamp', 'Status', 'Rolling_N', 'Culled',
       'Scale_px_mm', 'BG_Noise_MAD', 'Focus_Var', 'Glare_Frac'
     );
 
@@ -468,6 +468,9 @@
     const ctrl = data.control || {};
     const lines = Array.isArray(data.lines) ? data.lines : [];
 
+    const deviceId = cleanCell(
+      opts.deviceId ?? data.device_id ?? (data.calibration && data.calibration.device_id) ?? ''
+    );
     const captureId = opts.captureId || makeCaptureId(opts.seqNum || 1, opts.dateObj);
     const timestamp = opts.timestamp || formatTimestamp(opts.dateObj);
     const statusStr = String(st.state || 'unknown').toUpperCase();
@@ -498,6 +501,7 @@
 
     // 2. Identity & Quality Metadata
     cols.push(
+      deviceId,
       cleanCell(captureId),
       cleanCell(timestamp),
       cleanCell(statusStr),
@@ -561,6 +565,7 @@
       tsv: cols.join('\t'),
       html: rowsToHtmlTable([cols]),
       sparkline: buildUnicodeSparkline(slice.values, 28),
+      deviceId,
       captureId,
       timestamp,
       slice
@@ -625,7 +630,7 @@
       ? trimmed.split(/\r?\n/).filter((l) => l.trim().length > 0).map((l) => l.split('\t'))
       : parseCsvText(trimmed).filter((r) => r.some((c) => String(c).trim().length > 0));
     if (rows.length === 0) return null;
-    const looksLikeHeader = (r) => r.some((c) => /^(T_Peak|C_Peak|px_0|CaptureID|Vector_Marker|Profile_Vector)$/i.test(String(c).trim()));
+    const looksLikeHeader = (r) => r.some((c) => /^(T_Peak|C_Peak|px_0|DeviceID|CaptureID|Vector_Marker|Profile_Vector)$/i.test(String(c).trim()));
     if (rows.length >= 2 && looksLikeHeader(rows[0])) {
       return { headerCols: rows[0], rowCols: rows[rows.length - 1] };
     }
@@ -703,7 +708,7 @@
     }
 
     const hasPxHeaders = Boolean(providedHeaders && providedHeaders.some((h) => /^px_[+-]?\d+$/.test(h)));
-    const hasStatHeaders = Boolean(providedHeaders && providedHeaders.some((h) => /^(T_Peak|C_Peak|CaptureID|Vector_Marker|Profile_Vector)$/i.test(h)));
+    const hasStatHeaders = Boolean(providedHeaders && providedHeaders.some((h) => /^(T_Peak|C_Peak|DeviceID|CaptureID|Vector_Marker|Profile_Vector)$/i.test(h)));
 
     const idxMap = new Map();
     const canonHeaders = buildHeaderColumns(null, fallbackOpts || {});
@@ -963,6 +968,7 @@
 
     const ppm = vecPpm;
 
+    const deviceId = getStr('DeviceID') || '';
     const captureId = getStr('CaptureID') || 'Sheet Row';
     const timestamp = getStr('Timestamp') || '';
     const statusStr = (getStr('Status') || 'LOCKED').toLowerCase();
@@ -983,6 +989,7 @@
       meta: { frame_index: 0, timestamp_ms: 0 },
       status: { state: statusStr, ok: true, stable: statusStr === 'locked', confidence: 1.0, message: captureId },
       data: {
+        device_id: deviceId,
         pose: { valid: true, px_per_mm: ppm, angle_deg: 0 },
         display: { plot_y_max: yMax, plot_asinh: false, plot_asinh_cofactor: 5.0 },
         quality: {

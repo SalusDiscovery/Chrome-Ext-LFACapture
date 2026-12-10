@@ -57,6 +57,8 @@
   const elSelEsd = $('selEsd');
   const elSelLocalBg = $('selLocalBg');
   const elSelGuide = $('selGuide');
+  const elSelCalibration = $('selCalibration');
+  const elSelControlSide = $('selControlSide');
   const elSelConjugate = $('selConjugate');
   const elInTestOffset = $('inTestOffset');
   const elInTestSigma = $('inTestSigma');
@@ -93,6 +95,8 @@
     lfaConfig: {
       registration_mode: 'guide_assisted',
       guide_orientation: 'landscape',
+      calibration_mode: 'legacy',
+      control_side: 'auto',
       channel: 'G',
       conjugate_color: 'magenta',
       local_bg_mode: 'warrick',
@@ -102,8 +106,8 @@
       test_min_dist_mm: 3.5,
       test_beta_mode_t: 0.2,
       test_use_beta: true,
-      test_search_sigma_mm: 1.0,
-      min_peak_mad_mult: 3.5,
+      test_search_sigma_mm: 1.5,
+      min_peak_mad_mult: 0.0,
       compute_auc: true
     }
   };
@@ -177,7 +181,7 @@
         if (Number.isFinite(saved.rotation)) state.rotation = saved.rotation;
         if (saved.lfaConfig) {
           Object.assign(state.lfaConfig, saved.lfaConfig);
-          if (state.lfaConfig.test_search_sigma_mm === 3.15) state.lfaConfig.test_search_sigma_mm = 1.0;
+          if (state.lfaConfig.test_search_sigma_mm === 3.15) state.lfaConfig.test_search_sigma_mm = 1.5;
           if (state.lfaConfig.test_offset_mm === -5.5) state.lfaConfig.test_offset_mm = -5.0;
         }
       };
@@ -241,6 +245,8 @@
     elSelEsd.value = String(cfg.rolling_outlier_confidence);
     elSelLocalBg.value = cfg.local_bg_mode;
     elSelGuide.value = cfg.guide_orientation;
+    if (elSelCalibration) elSelCalibration.value = cfg.calibration_mode || 'legacy';
+    syncControlSideUI();
     elSelConjugate.value = cfg.conjugate_color;
     elInTestOffset.value = String(cfg.test_offset_mm);
     elInTestSigma.value = String(cfg.test_search_sigma_mm);
@@ -428,7 +434,7 @@
       URL.revokeObjectURL(imgUrl);
       elPhotoCanvas.width = img.naturalWidth;
       elPhotoCanvas.height = img.naturalHeight;
-      const ctx = elPhotoCanvas.getContext('2d');
+      const ctx = elPhotoCanvas.getContext('2d', { colorSpace: 'srgb', willReadFrequently: true });
       ctx.drawImage(img, 0, 0);
       photoMode = true;
       elVideo.style.display = 'none';
@@ -501,7 +507,8 @@
     const tVal = t ? t.signal : null;
     const tcVal = t ? t.ratio_to_control : null;
     const shortStats = `C=${cVal.toFixed(1)}${tVal !== null ? `, T=${tVal.toFixed(1)}, T/C=${tcVal.toFixed(3)}` : ''}`;
-    const toastMsg = `✓ Copied ${rowRes.captureId} (${shortStats}) — Press Cmd+V, ↓`;
+    const idLabel = rowRes.deviceId ? `#${rowRes.deviceId} (${rowRes.captureId})` : rowRes.captureId;
+    const toastMsg = `✓ Copied ${idLabel} (${shortStats}) — Press Cmd+V, ↓`;
 
     if (isExt && tabId) {
       chrome.runtime.sendMessage({
@@ -515,12 +522,14 @@
     }
 
     playChime(true);
-    showToast(true, localOk || tabId ? toastMsg : `Captured ${rowRes.captureId} (click Re-Copy in panel to copy).`);
+    showToast(true, localOk || tabId ? toastMsg : `Captured ${idLabel} (click Re-Copy in panel to copy).`);
 
     // Update Fast View 3 (<fia-lfa-capture>)
     elCapturePlot.setResult(pktCopy, crop, null, vecCopy);
     const entry = {
       id: rowRes.captureId,
+      deviceId: rowRes.deviceId || '',
+      label: idLabel,
       timestamp: rowRes.timestamp,
       packet: pktCopy,
       vectors: vecCopy,
@@ -565,7 +574,7 @@
       row.className = 'history-item' + (item.id === activeId ? ' active' : '');
       row.innerHTML = `
         <div class="history-meta">
-          <span class="history-id">${item.id}</span>
+          <span class="history-id">${item.label || item.id}</span>
           <span class="history-vals">${item.shortStats}</span>
         </div>
         <div class="history-btns">
@@ -757,6 +766,20 @@
     showToast(true, 'Span check re-armed for your next capture.');
   });
 
+  function syncControlSideUI() {
+    if (!elSelControlSide) return;
+    const isCalibrated = state.lfaConfig.calibration_mode === 'smart_fiducial';
+    if (isCalibrated) {
+      elSelControlSide.value = 'auto';
+      elSelControlSide.disabled = true;
+      elSelControlSide.title = 'Auto-disabled in Calibrated (Smart Fiducial) mode: fiducial marks determine orientation';
+    } else {
+      elSelControlSide.disabled = false;
+      elSelControlSide.value = state.lfaConfig.control_side || 'auto';
+      elSelControlSide.title = '';
+    }
+  }
+
   // LFA WASM parameter hot-reload
   elSelRollingN.addEventListener('change', () => {
     state.lfaConfig.rolling_frames = parseInt(elSelRollingN.value, 10) || 9;
@@ -774,6 +797,22 @@
     state.lfaConfig.guide_orientation = elSelGuide.value;
     pushLfaConfig();
   });
+  if (elSelCalibration) {
+    elSelCalibration.addEventListener('change', () => {
+      state.lfaConfig.calibration_mode = elSelCalibration.value;
+      if (state.lfaConfig.calibration_mode === 'smart_fiducial') {
+        state.lfaConfig.control_side = 'auto';
+      }
+      syncControlSideUI();
+      pushLfaConfig();
+    });
+  }
+  if (elSelControlSide) {
+    elSelControlSide.addEventListener('change', () => {
+      state.lfaConfig.control_side = elSelControlSide.value;
+      pushLfaConfig();
+    });
+  }
   elSelConjugate.addEventListener('change', () => {
     state.lfaConfig.conjugate_color = elSelConjugate.value;
     pushLfaConfig();
@@ -788,7 +827,7 @@
   });
   elInMadMult.addEventListener('change', () => {
     const v = parseFloat(elInMadMult.value);
-    if (Number.isFinite(v) && v > 0) { state.lfaConfig.min_peak_mad_mult = v; pushLfaConfig(); }
+    if (Number.isFinite(v) && v >= 0) { state.lfaConfig.min_peak_mad_mult = v; pushLfaConfig(); }
   });
 
   // History actions

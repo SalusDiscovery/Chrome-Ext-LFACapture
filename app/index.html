@@ -167,8 +167,26 @@
               <label for="selGuide">Viewfinder Guide</label>
               <select id="selGuide">
                 <option value="landscape" selected>Landscape</option>
-                <option value="portrait">Portrait</option>
+                <option value="portrait">Portrait (C below T)</option>
                 <option value="auto">Auto (Unguided)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="selCalibration">Calibration Mode</label>
+              <select id="selCalibration">
+                <option value="legacy" selected>Legacy (sRGB)</option>
+                <option value="linear_srgb">Linear sRGB (Fiducial-Free)</option>
+                <option value="smart_fiducial">Calibrated (Smart Fiducial)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="selControlSide">Control Line Side</label>
+              <select id="selControlSide">
+                <option value="auto" selected>Auto (Right / Portrait Bottom)</option>
+                <option value="bottom">Bottom (Portrait)</option>
+                <option value="top">Top (Portrait)</option>
+                <option value="right">Right (Landscape)</option>
+                <option value="left">Left (Landscape)</option>
               </select>
             </div>
             <div class="field">
@@ -184,11 +202,11 @@
             </div>
             <div class="field">
               <label for="inTestSigma">Test Search SD (mm)</label>
-              <input id="inTestSigma" type="number" min="0.3" max="15" step="0.25" value="1.0" />
+              <input id="inTestSigma" type="number" min="0.3" max="15" step="0.25" value="1.5" />
             </div>
             <div class="field">
-              <label for="inMadMult">Peak Noise Floor (×MAD)</label>
-              <input id="inMadMult" type="number" min="1" max="15" step="0.5" value="3.5" />
+              <label for="inMadMult">Peak Pull Floor (×MAD, 0=Off)</label>
+              <input id="inMadMult" type="number" min="0" max="15" step="0.5" value="0" />
             </div>
           </div>
         </div>

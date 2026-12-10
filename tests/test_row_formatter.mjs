@@ -56,6 +56,7 @@ function makeSyntheticFixture({ flipped = false, len = 300, idxC = 220, ppm = 15
     schema_version: '1.0',
     status: { state: 'locked', ok: true, stable: true, confidence: 0.98 },
     data: {
+      device_id: '0427',
       pose: {
         valid: true,
         px_per_mm: ppm,
@@ -108,6 +109,8 @@ function makeSyntheticFixture({ flipped = false, len = 300, idxC = 220, ppm = 15
   assert.equal(row.cols[3], '4120.5', 'Col 3 must be T_AUC');
   assert.equal(row.cols[4], '3580.0', 'Col 4 must be C_AUC');
   assert.equal(row.cols[5], '1.151', 'Col 5 must be TC_AUC (T/C AUC ratio)');
+  assert.equal(headers[6], 'DeviceID', 'Col 6 must be DeviceID right before CaptureID');
+  assert.equal(row.cols[6], '0427', 'DeviceID column must carry decoded 4-digit barcode ID');
 
   const unpacked = fmt.parsePackedVectorCell(row.cols[vecIdx]);
   const actualTestPx = parseInt(row.cols[headers.indexOf('Px_Test_Side')], 10);
