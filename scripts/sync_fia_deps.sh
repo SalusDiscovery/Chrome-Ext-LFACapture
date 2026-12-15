@@ -24,6 +24,7 @@ cp "${UPSTREAM}/wasm/dist/lfa_computer.wasm" "${DEST}/dist/lfa_computer.wasm"
 
 for f in \
   fia-camera-source.js \
+  fia-viewport.js \
   fia-stream.js \
   fia-worker.js \
   fia-overlay.js \

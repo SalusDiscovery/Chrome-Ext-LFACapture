@@ -39,7 +39,7 @@
         <input id="photoInput" type="file" accept="image/*" hidden />
       </div>
 
-      <div class="video-stage">
+      <div id="videoStage" class="video-stage">
         <video id="videoEl" playsinline muted></video>
         <canvas id="photoCanvas"></canvas>
         <div id="overlayLayer" class="overlay-layer"></div>
@@ -241,6 +241,7 @@
 
   <!-- Vendored C-Library-FastImageAnalysis SDK -->
   <script src="./vendor/fia/js/fia-camera-source.js"></script>
+  <script src="./vendor/fia/js/fia-viewport.js"></script>
   <script src="./vendor/fia/js/fia-overlay.js"></script>
   <script src="./vendor/fia/js/fia-plot.js"></script>
   <script src="./vendor/fia/js/fia-stream.js"></script>

@@ -25,6 +25,7 @@
   const elBtnStartCam = $('btnStartCam');
   const elBtnLoadPhoto = $('btnLoadPhoto');
   const elPhotoInput = $('photoInput');
+  const elVideoStage = $('videoStage');
   const elVideo = $('videoEl');
   const elPhotoCanvas = $('photoCanvas');
   const elOverlayLayer = $('overlayLayer');
@@ -72,6 +73,7 @@
 
   // Runtime state
   let camera = null;
+  let viewport = null;
   let stream = null;
   let camRunning = false;
   let photoMode = false;
@@ -296,6 +298,15 @@
 
   // --- WASM Stream Setup ---
   async function initStream() {
+    if (window.FIAViewport) {
+      viewport = new window.FIAViewport({
+        stageEl: elVideoStage,
+        mediaEls: [elVideo, elPhotoCanvas],
+        overlayContainerEl: elOverlayLayer,
+        rotation: state.rotation,
+        viewZoom: 1.0
+      });
+    }
     stream = new window.FIAStream({
       workerUrl: './vendor/fia/js/fia-worker.js',
       wasmJsUrl: './vendor/fia/dist/lfa_computer.js',
@@ -303,6 +314,7 @@
       fps: 15,
       rotation: state.rotation,
       overlayContainerEl: elOverlayLayer,
+      viewport,
       onResult: handleStreamResult,
       onError: (err) => {
         showToast(false, `Engine error: ${err.message || err}`);
@@ -402,6 +414,7 @@
       elBtnStartCam.textContent = 'Stop';
       elBtnStartCam.classList.remove('btn-primary');
       if (stream) {
+        if (viewport) viewport.refresh();
         await stream.reset();
         stream.startVideo(elVideo);
       }
@@ -442,6 +455,7 @@
       elStagePlaceholder.style.display = 'none';
 
       if (stream && stream.ready) {
+        if (viewport) viewport.setSourceSize(img.naturalWidth, img.naturalHeight);
         await stream.reset();
         const msg = await stream.analyzeElementOnce(elPhotoCanvas);
         handleStreamResult(msg.packet, msg.vectors);

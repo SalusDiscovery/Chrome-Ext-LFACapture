@@ -35,6 +35,7 @@ for (const rel of [
   'app/vendor/fia/dist/lfa_computer.js',
   'app/vendor/fia/dist/lfa_computer.wasm',
   'app/vendor/fia/js/fia-camera-source.js',
+  'app/vendor/fia/js/fia-viewport.js',
   'app/vendor/fia/js/fia-overlay.js',
   'app/vendor/fia/js/fia-plot.js',
   'app/vendor/fia/js/fia-stream.js',
